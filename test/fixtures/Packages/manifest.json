@@ -1,0 +1,7 @@
+{
+    "dependencies": {
+        "com.unity.render-pipelines.papegame": "file:../ScriptableRenderPipeline/com.unity.render-pipelines.papegame",
+        "com.unity.render-pipelines.core": "11.0.0",
+        "com.unity.render-pipelines.universal": "11.0.0"
+    }
+}
