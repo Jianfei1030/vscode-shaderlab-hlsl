@@ -122,44 +122,24 @@ npm test
 - No macro expansion, template instantiation, or compiler-level semantic analysis
 - Hover signatures only show symbols defined in the current file (not workspace-wide)
 
-## Roadmap — AI-Native Shader IDE
+## Why We Need Token Support — And Where This Is Going
 
-The current release provides the baseline language support. **Our long-term vision is to make this the most intelligent Shader development experience in the Unity ecosystem, powered by multi-agent AI collaboration.**
+The current release solves the basics: syntax highlighting works, `#include` navigation works, go-to-definition works. **But the real opportunity is much bigger.**
 
-### Phase 1: Semantic Completion Database
+Every Unity developer who opens a `.shader` file today is flying blind compared to C# developers in the same IDE. C# has Roslyn — a full compiler-as-a-service giving you instant type inference, refactoring, error squiggles. HLSL has nothing. We believe AI can close that gap without building a full HLSL compiler.
 
-Use long-chain reasoning to parse Unity's built-in cginc/HLSL source files (hundreds of files, tens of thousands of lines), building a structured database of every function signature, struct field, semantic annotation, and pipeline stage mapping. This goes far beyond regex-based symbol extraction — we need the AI to understand type aliases, conditional compilation, and platform-specific variants (`#if defined(SHADER_API_D3D11) ...`).
+**What we want to build, and why it needs tokens:**
 
-### Phase 2: Multi-Agent Shader Diagnostics
+| What | How AI Makes It Possible | Token Cost |
+|---|---|---|
+| **Intelligent completion** | Parse Unity's ~500 built-in cginc files, understand conditional compilation (`#if SHADER_API_D3D11`), type aliases, and platform variants — then generate a structured completion database | Hundreds of thousands of tokens per Unity version |
+| **Multi-agent diagnostics** | Four specialized agents (Parser, Semantic, Performance, Render Pipeline) each analyze shader code in parallel, catching GPU anti-patterns like unnecessary `tex2D` in loops, dynamic branching in fragment shaders, and URP/HDRP migration issues | Each edit triggers 4x parallel analysis — token-heavy but fast |
+| **Legacy shader migration** | Feed a Built-in RP `.shader`, get back a complete URP equivalent with pass mapping, property translation, and HLSLPROGRAM wrapping. Requires long-chain reasoning across the entire file | Deep context window per file, iterative refinement |
+| **Cross-file refactoring** | Change a function signature in `Core.hlsl`, trace the call graph across all `.shader` files in the project, auto-update every caller | Workspace-scale analysis |
 
-A pipeline of specialized AI agents working collaboratively at edit time:
+The TypeScript plumbing is done — the VS Code extension architecture, symbol indexer, path resolver are all in place. The bottleneck is **building ground-truth understanding of Unity's shader ecosystem**. That means parsing tens of thousands of lines of Unity source, generating test fixtures, training agent prompts on real shader bugs. Token sponsorship would accelerate this from months to weeks, and enable parallel analysis across Built-in RP, URP, and HDRP simultaneously.
 
-| Agent | Responsibility |
-|---|---|
-| **Parser Agent** | Performs real-time AST-level validation, catching syntax errors the HLSL compiler hasn't flagged yet |
-| **Semantic Agent** | Cross-references symbol usage against the completion database — detects undefined references, type mismatches, missing semantic annotations |
-| **Performance Agent** | Analyzes shader patterns for common GPU pitfalls: unnecessary texture samples, register pressure, dynamic branching in fragment shaders, implicit `tex2D` in loops |
-| **Render Pipeline Agent** | Detects ShaderLab → URP/HDRP incompatibilities — deprecated properties, missing `HLSLPROGRAM` wrappers, legacy `CGINCLUDE` blocks |
-
-Each agent runs independently, and their findings are merged into a unified diagnostic feed — the same model that powers Copilot's multi-linter, but specialized for the HLSL/ShaderLab domain.
-
-### Phase 3: Interactive Shader Refactoring
-
-With deep context windows enabling long-chain reasoning over entire shader files:
-
-- **Legacy Migration** — Feed a Built-in RP `.shader` file, output the equivalent URP ShaderGraph-compatible HLSL with full pass/property mapping
-- **Shader Optimization** — AI analyzes instruction count, suggests instruction-level optimizations (MAD fusion, texture fetch coalescing, branch elimination)
-- **Cross-File Refactoring** — When a function signature changes in a `.hlsl` library file, trace the call graph across all `.shader` files in the project and auto-update callers
-
-### Why This Needs Token Support
-
-The core challenge isn't writing TypeScript — it's building the **ground-truth understanding of Unity's shader ecosystem**. That means:
-
-1. Parsing and reasoning over Unity's entire built-in shader source (~500 cginc files) to build the semantic database
-2. Training the agent prompts on real-world shader bugs and performance anti-patterns
-3. Generating the massive set of test fixtures needed to validate each agent's accuracy
-
-Current token limits make this iterative research expensive. Sponsorship would accelerate Phase 1-2 by orders of magnitude, enabling parallel analysis of multiple Unity pipeline versions (Built-in RP, URP, HDRP) simultaneously.
+This would become the first AI-powered, open-source shader IDE for Unity — free for every game developer.
 
 ---
 
